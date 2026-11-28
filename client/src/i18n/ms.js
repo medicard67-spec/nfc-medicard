@@ -721,4 +721,10 @@ export default {
   "The password must be at least 6 characters.": "Kata laluan mestilah sekurang-kurangnya 6 aksara.",
   "This is too large to send.": "Ini terlalu besar untuk dihantar.",
   "Not found.": "Tidak dijumpai.",
+  "Couldn't load patients. Please try again.": "Tidak dapat memuatkan senarai pesakit. Sila cuba lagi.",
+  "Couldn't save the changes.": "Tidak dapat menyimpan perubahan.",
+  "Couldn't load this patient.": "Tidak dapat memuatkan pesakit ini.",
+  "This record may have been removed, or the link is wrong.": "Rekod ini mungkin telah dipadam, atau pautan tidak betul.",
+  "Please check your connection and try again.": "Sila semak sambungan anda dan cuba lagi.",
+  "Couldn't load the dashboard. Please refresh the page.": "Tidak dapat memuatkan papan pemuka. Sila muat semula halaman.",
 };

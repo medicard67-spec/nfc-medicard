@@ -108,8 +108,11 @@ router.patch("/:id/renew", requireAuth, requireRole("admin", "doctor"), async (r
     return res.status(400).json({ error: "This medication has no renewal cycle to renew" });
   }
 
+  // overdue: the new cycle starts today; renewed early: it adds on to the
+  // current due date, so renewing early never makes the due date sooner
   const today = malaysiaToday();
-  const newEndDate = addInterval(today, existing.renewal_frequency);
+  const base = existing.end_date && existing.end_date > today ? existing.end_date : today;
+  const newEndDate = addInterval(base, existing.renewal_frequency);
 
   const { data, error } = await supabase
     .from("medications")

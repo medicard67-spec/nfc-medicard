@@ -89,9 +89,14 @@ export default function PatientDetail() {
   const [admissions, setAdmissions] = useState([]);
   const [tab, setTab] = useState(startTab);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
   const load = () => {
-    api.get(`/patients/${id}`).then((res) => setPatient(res.data));
+    setLoadError(null);
+    api
+      .get(`/patients/${id}`)
+      .then((res) => setPatient(res.data))
+      .catch((err) => setLoadError(err.response?.status === 404 ? "missing" : "failed"));
     api.get("/medical-history", { params: { patientId: id } }).then((res) => setHistory(res.data));
     api.get("/medications", { params: { patientId: id } }).then((res) => setMedications(res.data));
     api.get("/lab-results", { params: { patientId: id } }).then((res) => setLabs(res.data));
@@ -111,6 +116,17 @@ export default function PatientDetail() {
     const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     return m.endDate <= todayKey;
   });
+
+  if (loadError) {
+    return (
+      <Card>
+        <EmptyState
+          title={loadError === "missing" ? t("Patient not found.") : t("Couldn't load this patient.")}
+          subtitle={loadError === "missing" ? t("This record may have been removed, or the link is wrong.") : t("Please check your connection and try again.")}
+        />
+      </Card>
+    );
+  }
 
   if (loading || !patient) {
     return (

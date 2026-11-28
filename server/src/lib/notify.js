@@ -69,7 +69,8 @@ export async function createDueReminders(user) {
         const data = { doctor: a.doctor_name, date: a.date, time };
         if (a.date === tomorrow) {
           await notify(user.uid, "appointment.reminder", { ...data, when: "tomorrow" }, "/patient/appointments", `appt-day:${a.id}`);
-        } else if (time && time >= now.time && time <= inAnHour) {
+        } else if (time && a.date === now.date && time >= now.time && (inAnHour < now.time || time <= inAnHour)) {
+          // (inAnHour < now.time means the hour runs past midnight: everything later today is within it)
           await notify(user.uid, "appointment.reminder", { ...data, when: "soon" }, "/patient/appointments", `appt-hour:${a.id}`);
         }
       }

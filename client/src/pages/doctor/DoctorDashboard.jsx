@@ -33,8 +33,8 @@ export default function DoctorDashboard() {
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
-    api.get("/patients").then((res) => setPatientCount(res.data.length));
-    api.get("/doctor/stats").then((res) => setStats(res.data));
+    api.get("/patients").then((res) => setPatientCount(res.data.length)).catch(() => {});
+    api.get("/doctor/stats").then((res) => setStats(res.data)).catch(() => setStats(false));
   }, []);
 
   return (
@@ -55,7 +55,9 @@ export default function DoctorDashboard() {
       </div>
 
       <Card title={t("Your Weekly Activity (records logged)")}>
-        {!stats ? (
+        {stats === false ? (
+          <p className="text-sm text-red-600 dark:text-red-400">{t("Couldn't load the dashboard. Please refresh the page.")}</p>
+        ) : !stats ? (
           <SkeletonList rows={1} />
         ) : (
           <ResponsiveContainer width="100%" height={200}>

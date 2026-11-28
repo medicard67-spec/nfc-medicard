@@ -33,9 +33,13 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    api.get("/admin/stats").then((res) => setStats(res.data));
+    api
+      .get("/admin/stats")
+      .then((res) => setStats(res.data))
+      .catch(() => setStats(false));
   }, []);
 
+  if (stats === false) return <p className="text-sm text-red-600 dark:text-red-400">{t("Couldn't load the dashboard. Please refresh the page.")}</p>;
   if (!stats) return <p className="text-sm text-slate-400 dark:text-slate-500">{t("Loading dashboard...")}</p>;
 
   const genderData = Object.entries(stats.genderDistribution).map(([name, value]) => ({ name, value }));

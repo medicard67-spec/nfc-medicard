@@ -168,3 +168,14 @@ describe("round 2 fixes", () => {
     expect(res.body.error).toMatch(/valid age/);
   });
 });
+
+describe("round 3 fixes", () => {
+  it("renewing early adds on to the current due date instead of bringing it forward", async () => {
+    const existing = { id: "m1", patient_id: "p1", name: "Metformin", renewal_frequency: "monthly", end_date: "2099-03-31" };
+    const updateQ = chain({ data: { ...existing, end_date: "2099-04-30" }, error: null });
+    mockSupabase.from.mockReturnValueOnce(chain({ data: existing, error: null })).mockReturnValueOnce(updateQ);
+    const res = await request(app("/api/medications", medicationsRouter)).patch("/api/medications/m1/renew");
+    expect(res.status).toBe(200);
+    expect(updateQ.update).toHaveBeenCalledWith({ end_date: "2099-04-30" });
+  });
+});

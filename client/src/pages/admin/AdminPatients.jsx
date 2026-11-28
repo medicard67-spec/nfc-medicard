@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../lib/api.js";
 import Card from "../../components/Card.jsx";
 import CardStatusBadge from "../../components/CardStatusBadge.jsx";
 import { t } from "../../i18n/index.js";
+import { useToast } from "../../context/ToastContext.jsx";
 
 const mobileInput =
   "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100";
@@ -23,9 +24,20 @@ export default function AdminPatients() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  const latest = useRef(0);
 
+  // only the answer to the newest search is shown, even if an older one arrives later
   const load = () => {
-    api.get("/patients", { params: { search } }).then((res) => setPatients(res.data));
+    const ask = ++latest.current;
+    api
+      .get("/patients", { params: { search } })
+      .then((res) => {
+        if (ask === latest.current) setPatients(res.data);
+      })
+      .catch(() => {
+        if (ask === latest.current) toast.error(t("Couldn't load patients. Please try again."));
+      });
   };
 
   useEffect(() => {
@@ -47,17 +59,23 @@ export default function AdminPatients() {
 
   const saveEdit = async (uid) => {
     setSaving(true);
-    await api.patch(`/patients/${uid}`, {
-      name: form.name,
-      age: Number(form.age) || null,
-      bloodType: form.bloodType,
-      height: form.height === "" ? null : Number(form.height),
-      weight: form.weight === "" ? null : Number(form.weight),
-      chronicIllnesses: form.chronicIllnesses.split(",").map((c) => c.trim()).filter(Boolean),
-    });
-    setSaving(false);
-    setEditing(null);
-    load();
+    try {
+      await api.patch(`/patients/${uid}`, {
+        name: form.name,
+        age: Number(form.age) || null,
+        bloodType: form.bloodType,
+        height: form.height === "" ? null : Number(form.height),
+        weight: form.weight === "" ? null : Number(form.weight),
+        chronicIllnesses: form.chronicIllnesses.split(",").map((c) => c.trim()).filter(Boolean),
+      });
+      setEditing(null);
+      load();
+    } catch (err) {
+      // keep the form open so nothing typed is lost
+      toast.error(err.response?.data?.error || t("Couldn't save the changes."));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -78,7 +96,7 @@ export default function AdminPatients() {
             {editing === p.uid ? (
               <div className="space-y-3">
                 <MobileField label={t("Name")}>
-                  <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={mobileInput} />
+                  <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value.toUpperCase() })} autoCapitalize="characters" className={mobileInput} />
                 </MobileField>
                 <div className="grid grid-cols-3 gap-3">
                   <MobileField label={t("Age")}>
@@ -162,7 +180,7 @@ export default function AdminPatients() {
                     <td className="hidden px-3 py-2 text-xs text-slate-400 xl:table-cell dark:text-slate-500">{p.uid.slice(0, 8)}</td>
                     <td className="px-3 py-2">
                       {/* size: let the box shrink to its column instead of the default 20 characters */}
-                      <input size={8} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded border border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 px-2 py-1 text-sm" />
+                      <input size={8} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value.toUpperCase() })} autoCapitalize="characters" className="w-full rounded border border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 px-2 py-1 text-sm" />
                     </td>
                     <td className="px-3 py-2">
                       <CardStatusBadge cardUid={p.cardUid} status={p.cardStatus} />
