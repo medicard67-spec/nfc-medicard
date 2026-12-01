@@ -11,6 +11,7 @@ import { useToast } from "../../context/ToastContext.jsx";
 import QrCodeCard from "../../components/QrCodeCard.jsx";
 import QrScannerView from "../../components/QrScannerView.jsx";
 import { t } from "../../i18n/index.js";
+import { patientIdText } from "../../lib/patientId.js";
 
 const emptyForm = {
   name: "", email: "", password: "", ic: "", dob: "", age: "", gender: "Male",
@@ -292,6 +293,7 @@ export default function AdminRegisterCard() {
           <Card>
             <p className="text-sm font-semibold text-green-600">
               {t("Card registered to")} {success.name} {t("(UID:")} {success.cardUid}).
+              {success.patientNo != null && <> {t("Patient ID")}: <span className="font-mono">{success.patientNo}</span></>}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {justAssigned
@@ -395,7 +397,7 @@ export default function AdminRegisterCard() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("Search by name or IC...")}
+              placeholder={t("Search by name, IC or patient ID...")}
               className="min-w-0 flex-1 rounded-lg border border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 px-3 py-2 text-sm"
             />
             <button
@@ -425,7 +427,7 @@ export default function AdminRegisterCard() {
                 }`}
               >
                 <span className="font-medium text-slate-800 dark:text-slate-100">{p.name}</span>
-                <span className="ml-2 text-xs text-slate-400">{p.ic || p.email}</span>
+                <span className="ml-2 text-xs text-slate-400">{t("Patient ID")} {patientIdText(p)} &middot; {p.ic || p.email}</span>
               </button>
             ))}
           </div>

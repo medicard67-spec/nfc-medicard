@@ -20,6 +20,9 @@ import { HOSPITAL_DEPARTMENTS } from "../../lib/hospitalDepartments.js";
 import { RENEWAL_FREQUENCIES, RENEWAL_FREQUENCY_LABELS } from "../../lib/medicationRenewal.js";
 import { t, dateLocale } from "../../i18n/index.js";
 import { nowTimeKey } from "../../lib/appointmentTime.js";
+import { patientIdText } from "../../lib/patientId.js";
+import ComboInput from "../../components/ComboInput.jsx";
+import { COMMON_MEDICINES, COMMON_FREQUENCIES } from "../../lib/medicationOptions.js";
 
 const TABS = ["Emergency", "History", "Medications", "Lab Results", "Imaging", "Update Record", "Message"];
 
@@ -147,7 +150,7 @@ export default function PatientDetail() {
               <CardStatusBadge cardUid={patient.cardUid} status={patient.cardStatus} />
             </div>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              {t("IC:")} {patient.ic} &middot; {t(patient.gender)}, {patient.age} {t("yrs")}
+              {t("Patient ID")} <span className="font-mono">{patientIdText(patient)}</span> &middot; {t("IC:")} {patient.ic} &middot; {t(patient.gender)}, {patient.age} {t("yrs")}
             </p>
           </div>
         </div>
@@ -606,6 +609,9 @@ function MedicationsTab({ medications, patientId, onSaved }) {
   const [renewingId, setRenewingId] = useState(null);
 
   const today = todayKey();
+  // this patient's own medicines first, then the common list
+  const medicineOptions = useMemo(() => [...medications.map((m) => m.name), ...COMMON_MEDICINES], [medications]);
+  const frequencyOptions = useMemo(() => COMMON_FREQUENCIES.map((f) => t(f)), []);
   const needsRenewal = medications.filter((m) => m.renewalFrequency !== "none" && m.endDate && m.endDate <= today);
   const current = medications.filter((m) => !m.endDate || m.endDate > today);
   const past = medications.filter((m) => m.endDate && m.endDate <= today && m.renewalFrequency === "none");
@@ -650,12 +656,13 @@ function MedicationsTab({ medications, patientId, onSaved }) {
         <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
           <div>
             <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">{t("Medicine Name")}</label>
-            <input
+            <ComboInput
               required
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={setName}
+              options={medicineOptions}
               placeholder={t("e.g. Amoxicillin")}
-              className="rounded-lg border border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 px-3 py-2 text-sm"
+              className="w-56"
             />
           </div>
           <div>
@@ -670,11 +677,12 @@ function MedicationsTab({ medications, patientId, onSaved }) {
           </div>
           <div>
             <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">{t("Frequency (optional)")}</label>
-            <input
+            <ComboInput
               value={frequency}
-              onChange={(e) => setFrequency(e.target.value)}
+              onChange={setFrequency}
+              options={frequencyOptions}
               placeholder={t("e.g. Twice daily")}
-              className="rounded-lg border border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 px-3 py-2 text-sm"
+              className="w-52"
             />
           </div>
           <div>

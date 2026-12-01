@@ -39,7 +39,7 @@ export default function DoctorDirectory() {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("Search by name or IC number...")}
+          placeholder={t("Search by name, IC or patient ID...")}
           className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-9 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
         />
         {search && (

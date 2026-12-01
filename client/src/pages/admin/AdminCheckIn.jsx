@@ -7,6 +7,7 @@ import { isNfcSupported, scanOnce } from "../../lib/nfc.js";
 import { isDeskReaderSupported, readCardUid } from "../../lib/deskReader.js";
 import { useToast } from "../../context/ToastContext.jsx";
 import QrScannerView from "../../components/QrScannerView.jsx";
+import PatientFinder from "../../components/PatientFinder.jsx";
 import { t } from "../../i18n/index.js";
 
 const ROOM_SUGGESTIONS = ["Room 1", "Room 2", "Room 3", "Room 4", "Consultation A", "Consultation B"];
@@ -115,6 +116,14 @@ export default function AdminCheckIn() {
   const handleQrDecode = (text) => {
     setShowQr(false);
     lookupPatient(text, "qr");
+  };
+
+  // no card with them: pick the patient by name, IC or patient ID instead
+  const pickPatient = (p) => {
+    setError(null);
+    setPatient(p);
+    setRoom("");
+    setStep("assign");
   };
 
   const assignRoom = async (e) => {
@@ -256,6 +265,13 @@ export default function AdminCheckIn() {
                     </button>
                   )}
                 </div>
+              </Card>
+
+              <Card>
+                <PatientFinder
+                  onPick={pickPatient}
+                  description={t("Forgot their card? Search by name, IC or patient ID and check them in.")}
+                />
               </Card>
             </>
           )}

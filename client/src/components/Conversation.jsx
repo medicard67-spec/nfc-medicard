@@ -18,6 +18,8 @@ function messageTime(iso) {
 // Checks for new messages every 15 s while open and marks them read.
 export default function Conversation({
   patientId,
+  // patient side only: one doctor's thread (a doctor uuid, or "care" for the care team)
+  doctorId,
   emptyText = "No messages yet.",
   placeholder = "Write a message...",
   listClass = "max-h-[55vh]",
@@ -33,18 +35,18 @@ export default function Conversation({
 
   const load = () =>
     api
-      .get("/messages", { params: { patientId } })
+      .get("/messages", { params: { patientId, doctorId } })
       .then((res) => setMessages([...res.data].reverse()))
       .catch(() => {})
       .finally(() => setLoading(false));
-  const markRead = () => api.post("/messages/mark-read", { patientId }).then(refreshUnread).catch(() => {});
+  const markRead = () => api.post("/messages/mark-read", { patientId, doctorId }).then(refreshUnread).catch(() => {});
 
   useEffect(() => {
     if (!patientId) return;
     load().then(markRead);
     const interval = setInterval(() => load().then(markRead), 15000);
     return () => clearInterval(interval);
-  }, [patientId]);
+  }, [patientId, doctorId]);
 
   // keep the newest message in view
   useEffect(() => {
@@ -56,7 +58,7 @@ export default function Conversation({
     if (!text.trim()) return;
     setSending(true);
     try {
-      await api.post("/messages", { patientId, text: text.trim() });
+      await api.post("/messages", { patientId, doctorId, text: text.trim() });
       setText("");
       await load();
     } catch (err) {

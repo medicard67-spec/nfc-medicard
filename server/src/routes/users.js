@@ -97,6 +97,8 @@ router.get("/doctors", requireAuth, requireRole("admin", "doctor"), async (_req,
 export function toPatientJson(row) {
   return {
     uid: row.id,
+    // the plain-number patient ID shown to people (migration 017); null until it has run
+    patientNo: row.patient_no ?? null,
     name: row.name,
     email: row.email,
     ic: row.ic,

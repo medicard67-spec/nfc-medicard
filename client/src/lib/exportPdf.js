@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { formatImagingDate } from "../components/ImagingCard.jsx";
+import { patientIdText } from "./patientId.js";
 
 async function loadImageAsDataUrl(url) {
   const res = await fetch(url, { mode: "cors" });
@@ -88,6 +89,7 @@ export async function exportPatientRecordPdf({ patient, history = [], medication
   doc.line(marginX, y, 196, y);
   y += 8;
 
+  line("Patient ID:", patientIdText(patient));
   line("IC Number:", patient.ic);
   line("Date of Birth:", patient.dob);
   line("Age / Gender:", `${patient.age ?? "—"} / ${patient.gender || "—"}`);

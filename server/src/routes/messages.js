@@ -80,17 +80,62 @@ router.get("/inbox", requireAuth, requireRole("doctor"), async (req, res) => {
   res.json([...threads.values()].map((th) => ({ patientName: "Unknown", avatarUrl: null, ...th })));
 });
 
+// A patient's conversations, one per doctor (like the doctor's inbox, one per
+// patient), newest first. Messages not addressed to a doctor are the "care team" thread.
+router.get("/patient-inbox", requireAuth, requireRole("patient"), async (req, res) => {
+  const { data, error } = await supabase
+    .from("messages")
+    .select("*")
+    .eq("patient_id", req.user.uid)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) return res.status(500).json({ error: error.message });
+
+  const threads = new Map();
+  for (const row of data) {
+    const key = row.doctor_id || "care";
+    if (!threads.has(key)) threads.set(key, { doctorId: row.doctor_id || null, lastMessage: toJson(row), unread: 0 });
+    if (row.sender_role === "doctor" && !row.read) threads.get(key).unread += 1;
+  }
+
+  const ids = [...threads.values()].map((th) => th.doctorId).filter(Boolean);
+  if (ids.length) {
+    const { data: doctors, error: doctorsError } = await supabase
+      .from("doctors")
+      .select("id, name, department, avatar_url")
+      .in("id", ids);
+    if (doctorsError) return res.status(500).json({ error: doctorsError.message });
+    for (const d of doctors) {
+      Object.assign(threads.get(d.id), { doctorName: d.name, department: d.department, avatarUrl: d.avatar_url });
+    }
+  }
+  res.json([...threads.values()].map((th) => ({ doctorName: null, department: null, avatarUrl: null, ...th })));
+});
+
+// Doctors a patient can start a conversation with (no contact details).
+router.get("/doctors", requireAuth, requireRole("patient"), async (_req, res) => {
+  const { data, error } = await supabase.from("doctors").select("id, name, department, avatar_url").order("name");
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data.map((d) => ({ uid: d.id, name: d.name, department: d.department, avatarUrl: d.avatar_url })));
+});
+
+// Only the thread with one doctor: ?doctorId=<uuid>, or "care" for messages to no doctor.
+function threadFilter(query, doctorId) {
+  if (!doctorId || (doctorId !== "care" && !/^[0-9a-f-]{36}$/i.test(doctorId))) return query;
+  return doctorId === "care" ? query.is("doctor_id", null) : query.eq("doctor_id", doctorId);
+}
+
 router.get("/", requireAuth, async (req, res) => {
-  const { patientId } = req.query;
+  const { patientId, doctorId } = req.query;
   if (!patientId) return res.status(400).json({ error: "patientId query param required" });
   if (!canAccessPatient(req, patientId)) {
     return res.status(403).json({ error: "Insufficient permissions" });
   }
 
-  const { data, error } = await supabase
-    .from("messages")
-    .select("*")
-    .eq("patient_id", patientId)
+  const { data, error } = await threadFilter(
+    supabase.from("messages").select("*").eq("patient_id", patientId),
+    req.user.role === "patient" ? doctorId : undefined
+  )
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) return res.status(500).json({ error: error.message });
@@ -115,6 +160,8 @@ router.post("/mark-read", requireAuth, async (req, res) => {
   // a doctor only reads what was sent to them (or to the whole care team),
   // so messages for another doctor stay unread for that doctor
   if (req.user.role === "doctor") query = query.or(doctorFilter(req.user.uid));
+  // a patient reading one doctor's thread only marks that doctor's messages
+  if (req.user.role === "patient") query = threadFilter(query, req.body.doctorId);
   const { error } = await query;
   if (error) return res.status(500).json({ error: error.message });
   res.json({ ok: true });
@@ -135,13 +182,14 @@ router.post("/", requireAuth, async (req, res) => {
 
   // A patient's reply goes to the doctor who last messaged them, so it shows
   // in that doctor's inbox and unread badge.
-  let toDoctor = req.user.role === "doctor" ? req.user.uid : doctorId || null;
+  // doctorId "care" = the care-team thread: stays addressed to no one doctor
+  let toDoctor = req.user.role === "doctor" ? req.user.uid : doctorId && doctorId !== "care" ? doctorId : null;
   // a patient can only address a doctor, never another kind of account
   if (req.user.role !== "doctor" && toDoctor) {
     const { data: isDoctor } = await supabase.from("profiles").select("id").eq("id", toDoctor).eq("role", "doctor").maybeSingle();
     if (!isDoctor) toDoctor = null;
   }
-  if (req.user.role === "patient" && !toDoctor) {
+  if (req.user.role === "patient" && !toDoctor && doctorId !== "care") {
     const { data: last } = await supabase
       .from("messages")
       .select("doctor_id")
@@ -171,7 +219,8 @@ router.post("/", requireAuth, async (req, res) => {
     // a message to the whole care team (no doctor yet) stays in every doctor's inbox, without a bell alert
     await notify(toDoctor, "message.new", { from }, `/doctor/patient/${patientId}?tab=Message`);
   } else {
-    await notify(patientId, "message.new", { from }, "/patient/messages");
+    // opens straight into this doctor's conversation
+    await notify(patientId, "message.new", { from }, `/patient/messages?doctor=${req.user.uid}`);
   }
   res.status(201).json(toJson(data));
 });

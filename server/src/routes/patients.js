@@ -104,16 +104,22 @@ function toArray(value) {
   return String(value).split(",").map((v) => v.trim()).filter(Boolean);
 }
 
-// List patients (admin/doctor only), optional ?search= by name or IC.
+// List patients (admin/doctor only), optional ?search= by name, IC or patient ID.
 router.get("/", requireAuth, requireRole("admin", "doctor"), async (req, res) => {
   const search = (req.query.search || "").toString().trim();
-  let query = supabase.from("patients").select("*").order("name");
   // characters that would change the meaning of the filter itself are dropped
   const term = search.replace(/[,()"\\*%]/g, " ").replace(/\s+/g, " ").trim();
-  if (term) {
-    query = query.or(`name.ilike.%${term}%,ic.ilike.%${term}%`);
-  }
-  const { data, error } = await query;
+  const run = (withId) => {
+    let query = supabase.from("patients").select("*").order("name");
+    if (term) {
+      const byId = withId && /^\d{1,12}$/.test(term) ? `,patient_no.eq.${term}` : "";
+      query = query.or(`name.ilike.%${term}%,ic.ilike.%${term}%${byId}`);
+    }
+    return query;
+  };
+  let { data, error } = await run(true);
+  // before migration 017 there is no patient_no column: search name and IC only
+  if (error && /patient_no/.test(error.message)) ({ data, error } = await run(false));
   if (error) return res.status(500).json({ error: error.message });
   res.json(data.map(toPatientJson));
 });

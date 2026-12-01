@@ -24,6 +24,7 @@ drop table if exists medications cascade;
 drop table if exists medical_history cascade;
 drop table if exists admissions cascade;
 drop table if exists patients cascade;
+drop sequence if exists patients_patient_no_seq;
 drop table if exists doctors cascade;
 drop table if exists profiles cascade;
 
@@ -60,8 +61,12 @@ alter table doctors enable row level security;
 -- card_uid is the physical NFC card's UID, unique and nullable (patients
 -- registered manually may not have a card yet).
 -- ---------------------------------------------------------------------------
+create sequence if not exists patients_patient_no_seq start 100001;
+
 create table if not exists patients (
   id uuid primary key references profiles(id) on delete cascade,
+  -- plain-number patient ID shown to people (100001, 100002, ...); the uuid stays the key
+  patient_no bigint not null unique default nextval('patients_patient_no_seq'),
   name text not null,
   email text not null,
   ic text not null default '',

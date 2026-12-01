@@ -7,6 +7,7 @@ import { isNfcSupported, scanOnce } from "../../lib/nfc.js";
 import { isDeskReaderSupported, readCardUid } from "../../lib/deskReader.js";
 import { useToast } from "../../context/ToastContext.jsx";
 import QrScannerView from "../../components/QrScannerView.jsx";
+import PatientFinder from "../../components/PatientFinder.jsx";
 import { t } from "../../i18n/index.js";
 
 export default function DoctorScan() {
@@ -204,6 +205,13 @@ export default function DoctorScan() {
             </button>
           )}
         </div>
+      </Card>
+
+      <Card>
+        <PatientFinder
+          onPick={(p) => navigate(`/doctor/patient/${p.uid}`)}
+          description={t("Forgot their card? Search by name, IC or patient ID to open their record.")}
+        />
       </Card>
     </div>
   );

@@ -5,6 +5,7 @@ import Card from "../../components/Card.jsx";
 import CardStatusBadge from "../../components/CardStatusBadge.jsx";
 import { t } from "../../i18n/index.js";
 import { useToast } from "../../context/ToastContext.jsx";
+import { patientIdText } from "../../lib/patientId.js";
 
 const mobileInput =
   "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100";
@@ -85,7 +86,7 @@ export default function AdminPatients() {
       <input
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder={t("Search by name or ID...")}
+        placeholder={t("Search by name, IC or patient ID...")}
         className="w-full rounded-lg border border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 px-3 py-2 text-sm sm:max-w-sm"
       />
 
@@ -128,6 +129,7 @@ export default function AdminPatients() {
                     <Link to={`/admin/patients/${p.uid}`} className="block break-words font-semibold text-slate-800 hover:text-brand-600 hover:underline dark:text-slate-100 dark:hover:text-brand-400">
                       {p.name}
                     </Link>
+                    <div className="font-mono text-xs text-slate-500 dark:text-slate-400">{t("Patient ID")} {patientIdText(p)}</div>
                     <CardStatusBadge cardUid={p.cardUid} status={p.cardStatus} />
                   </div>
                   <div className="flex flex-shrink-0 gap-3">
@@ -160,8 +162,7 @@ export default function AdminPatients() {
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs uppercase text-slate-500 dark:text-slate-400">
             <tr>
-              {/* the short ID only fits once the table has room for it */}
-              <th className="hidden px-3 py-3 xl:table-cell">{t("Patient ID")}</th>
+              <th className="px-3 py-3">{t("Patient ID")}</th>
               <th className="px-3 py-3">{t("Name")}</th>
               <th className="px-3 py-3">{t("Card")}</th>
               <th className="px-3 py-3">{t("Age")}</th>
@@ -177,7 +178,7 @@ export default function AdminPatients() {
               <tr key={p.uid}>
                 {editing === p.uid ? (
                   <>
-                    <td className="hidden px-3 py-2 text-xs text-slate-400 xl:table-cell dark:text-slate-500">{p.uid.slice(0, 8)}</td>
+                    <td className="px-3 py-2 font-mono text-sm text-slate-600 dark:text-slate-300">{patientIdText(p)}</td>
                     <td className="px-3 py-2">
                       {/* size: let the box shrink to its column instead of the default 20 characters */}
                       <input size={8} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value.toUpperCase() })} autoCapitalize="characters" className="w-full rounded border border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 px-2 py-1 text-sm" />
@@ -209,7 +210,7 @@ export default function AdminPatients() {
                   </>
                 ) : (
                   <>
-                    <td className="hidden px-3 py-2 text-xs text-slate-400 xl:table-cell dark:text-slate-500">{p.uid.slice(0, 8)}</td>
+                    <td className="px-3 py-2 font-mono text-sm text-slate-600 dark:text-slate-300">{patientIdText(p)}</td>
                     <td className="px-3 py-2 font-medium text-slate-800 dark:text-slate-100">
                       <Link to={`/admin/patients/${p.uid}`} className="hover:text-brand-600 dark:hover:text-brand-400 hover:underline">
                         {p.name}

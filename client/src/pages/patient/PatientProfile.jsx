@@ -7,6 +7,7 @@ import Avatar from "../../components/Avatar.jsx";
 import { exportPatientRecordPdf } from "../../lib/exportPdf.js";
 import { useToast } from "../../context/ToastContext.jsx";
 import { t, dateLocale } from "../../i18n/index.js";
+import { patientIdText } from "../../lib/patientId.js";
 
 function Field({ label, value, className = "" }) {
   return (
@@ -197,6 +198,7 @@ export default function PatientProfile() {
 
       <Card title={t("Personal Information")}>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <Field label={t("Patient ID")} value={patientIdText(profile)} />
           <Field label={t("IC Number")} value={profile.ic} />
           <Field label={t("Date of Birth")} value={profile.dob} />
           <Field label={t("Gender")} value={t(profile.gender)} />
